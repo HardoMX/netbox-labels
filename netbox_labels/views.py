@@ -470,13 +470,13 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
             )
             label_gap_mm = float(
                 request.POST.get('label_gap_mm') or
-                page_format.get('margin_mm', PAGE_MARGIN_MM)
+                page_format.get('gap_mm', PAGE_MARGIN_MM)
             )
         except ValueError:
             return HttpResponseBadRequest(_('Invalid page margin or label spacing.'))
 
         if not (
-            0 <= page_margin_mm < min(page_format['width'], page_format['height_mm']) / 2
+            0 <= page_margin_mm < min(page_format['width_mm'], page_format['height_mm']) / 2
             and 0 <= label_gap_mm <= max(page_format['width_mm'], page_format['height_mm'])
         ):
             return HttpResponseBadRequest(_('Page margin or label spacing is out of range.'))
