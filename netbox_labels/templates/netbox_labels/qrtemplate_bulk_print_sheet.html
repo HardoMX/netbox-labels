@@ -49,13 +49,18 @@
       display: flex;
       flex-wrap: wrap;
       align-content: flex-start;
-      gap: 2mm;
+      gap: {{ label_gap_mm }}mm;
       width: {{ content_width_mm }}mm;
       margin: {{ page_margin_mm }}mm auto 0;
     }
     @media print {
       .netbox-qr-sheet {
         margin-top: 0;
+
+        {% if page_format.css_size == 'auto' %}
+          margin-left: 0;
+          margin-right: auto;
+        {% endif %}
       }
     }
     .netbox-qr-sheet-cell {
@@ -67,18 +72,19 @@
       page-break-inside: avoid;
       background: #fff;
     }
-    /* Any [data-netbox-qr] element gets a canvas drawn into it by
-       qr-render.js at a fixed pixel size — scale that down to whatever box
-       the template gives it, same rule render.html applies for a single
-       label. Templates built by hand with their own class-based CSS
-       (css_code) aren't applied here — only the visual designer's inline
-       per-element styles are, since css_code's @page/html/body sizing
-       rules would conflict with combining many labels onto one sheet. */
+    /* Scale generated QR codes to fit their template containers.
+       Custom label CSS is applied separately within each label cell
+       for paper formats that use the printer's page dimensions.*/
     [data-netbox-qr] { overflow: hidden; }
     [data-netbox-qr] canvas, [data-netbox-qr] img, [data-netbox-qr] table {
       width: 100% !important;
       height: 100% !important;
     }
+    {% if page_format.css_size == 'auto' %}
+      @scope (.netbox-qr-sheet-cell) {
+        {{ qr_template.css_code|safe }}
+      }
+    {% endif %}
   </style>
 </head>
 <body>

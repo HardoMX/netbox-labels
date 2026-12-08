@@ -313,6 +313,13 @@
 		if (!selectedTemplateId) {
 			return;
 		}
+
+		var pageMarginInput = document.getElementById('qr-bulk-page-margin');
+		var labelGapInput = document.getElementById('qr-bulk-label-gap');
+		if (!pageMarginInput.reportValidity() || !labelGapInput.reportValidity()) {
+			return;
+		}
+
 		var csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
 
 		var form = document.createElement('form');
@@ -333,6 +340,8 @@
 		addField('content_type_id', window.NETBOX_QR_BULK_CONTENT_TYPE_ID);
 		addField('template_id', selectedTemplateId);
 		addField('page_format', pageFormat);
+		addField('page_margin_mm', pageMarginInput.value);
+		addField('label_gap_mm', labelGapInput.value);
 		objects.forEach(function (obj) {
 			addField('object_id', obj.id);
 		});

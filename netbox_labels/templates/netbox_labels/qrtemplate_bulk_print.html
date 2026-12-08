@@ -134,6 +134,18 @@
       </div>
       <div id="qr-bulk-page-format-options" class="modal-body d-none flex-column gap-2">
         <p class="text-muted small mb-0">{% trans "As many labels as fit are combined per page." %}</p>
+        <div>
+          <label for="qr-bulk-page-margin" class="form-label">
+            {% trans "Page margin (mm)" %}
+          </label>
+          <input type="number" class="form-control" id="qr-bulk-page-margin" min="0" step="any" placeholder="{% trans 'Paper format default' %}">
+        </div>
+        <div>
+          <label for="qr-bulk-label-gap" class="form-label">
+            {% trans "Label spacing (mm)" %}
+          </label>
+          <input type="number" class="form-control" id="qr-bulk-label-gap" min="0" step="any" placeholder="{% trans 'Paper format default' %}">
+        </div>
         {% for key, fmt in page_formats.items %}
           <button type="button" class="btn btn-outline-primary text-start" data-bs-dismiss="modal" onclick="netboxQrBulkPrintSheet('{{ key }}')">
             {{ fmt.label }}

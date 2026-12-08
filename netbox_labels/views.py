@@ -32,6 +32,7 @@ def _redirect_back(request):
         return redirect(referer)
     return redirect('home')
 
+
 # Standard printer page formats offered for bulk-printing a full sheet of
 # labels via the browser's own print dialog (as opposed to the label-printer
 # drivers, which print one physical label per job). CSS 'size' keywords
@@ -39,12 +40,37 @@ def _redirect_back(request):
 # for laying out the label grid itself, so a 10mm margin is assumed on
 # every side regardless of what the print dialog's own margin is set to.
 PAGE_FORMATS = {
-    'A4': {'label': 'A4 (210 × 297 mm)', 'css_size': 'a4', 'width_mm': 210, 'height_mm': 297},
-    'A5': {'label': 'A5 (148 × 210 mm)', 'css_size': 'a5', 'width_mm': 148, 'height_mm': 210},
-    'LETTER': {'label': 'Letter (215.9 × 279.4 mm)', 'css_size': 'letter', 'width_mm': 215.9, 'height_mm': 279.4},
-    'LEGAL': {'label': 'Legal (215.9 × 355.6 mm)', 'css_size': 'legal', 'width_mm': 215.9, 'height_mm': 355.6},
+    'A4': {
+        'label': 'A4 (210 × 297 mm)',
+        'css_size': 'a4',
+        'width_mm': 210,
+        'height_mm': 297},
+    'A5': {
+        'label': 'A5 (148 × 210 mm)',
+        'css_size': 'a5',
+        'width_mm': 148,
+        'height_mm': 210},
+    'LETTER': {
+        'label': 'Letter (215.9 × 279.4 mm)',
+        'css_size': 'letter',
+        'width_mm': 215.9,
+        'height_mm': 279.4},
+    'LEGAL': {
+        'label': 'Legal (215.9 × 355.6 mm)',
+        'css_size': 'legal',
+                    'width_mm': 215.9,
+                    'height_mm': 355.6},
+    'ASSET_LABEL': {
+        'label': 'Asset label (37 × 74 mm)',
+        'css_size': 'auto',
+        'width_mm': 37,
+        'height_mm': 74,
+        'margin_mm': 0,
+        'gap_mm': 0,
+    },
 }
 PAGE_MARGIN_MM = 10
+LABEL_GAP_MM = 2
 
 
 def _css_mm(value):
@@ -76,6 +102,7 @@ def _parse_dimension_mm(raw, fallback):
     if value <= 0 or value > _MAX_DIMENSION_MM:
         return fallback
     return value
+
 
 DEFAULT_LAYOUT = {
     'elements': [
@@ -165,8 +192,9 @@ class QRTemplateDesignView(LoginRequiredMixin, PermissionRequiredMixin, View):
         layout = qr_template.layout or DEFAULT_LAYOUT
         if qr_template.applies_to_all:
             object_type_choices = list(
-                ContentType.objects.filter(app_label__in=PREVIEW_APP_LABELS).order_by('app_label', 'model')
-            )
+                ContentType.objects.filter(
+                    app_label__in=PREVIEW_APP_LABELS).order_by(
+                    'app_label', 'model'))
         else:
             object_type_choices = list(qr_template.object_types.order_by('app_label', 'model'))
         return render(request, 'netbox_labels/qrtemplate_design.html', {
@@ -184,8 +212,10 @@ class QRTemplateDesignView(LoginRequiredMixin, PermissionRequiredMixin, View):
             messages.error(request, _('Could not parse the submitted layout.'))
             return redirect('plugins:netbox_labels:qrtemplate_design', pk=qr_template.pk)
 
-        qr_template.width_mm = _parse_dimension_mm(request.POST.get('width_mm'), qr_template.width_mm)
-        qr_template.height_mm = _parse_dimension_mm(request.POST.get('height_mm'), qr_template.height_mm)
+        qr_template.width_mm = _parse_dimension_mm(
+            request.POST.get('width_mm'), qr_template.width_mm)
+        qr_template.height_mm = _parse_dimension_mm(
+            request.POST.get('height_mm'), qr_template.height_mm)
         qr_template.layout = layout
         qr_template.html_code = layout_to_html(layout, qr_template.width_mm, qr_template.height_mm)
         qr_template.css_code = layout_to_css(layout, qr_template.width_mm, qr_template.height_mm)
@@ -345,7 +375,8 @@ class QRRenderView(LoginRequiredMixin, View):
             # than shown; the viewer just gets a generic notice and a
             # (mostly empty) label instead of a 500.
             logger.exception('Failed to render QRTemplate %s for %s', qr_template.pk, instance)
-            render_error = str(_('This label could not be rendered. Contact a label template administrator.'))
+            render_error = str(
+                _('This label could not be rendered. Contact a label template administrator.'))
             context = {
                 'qr_value': '', 'body_html': '', 'css_code': qr_template.css_code, 'js_code': '',
                 'object_data': {}, 'object': instance, 'object_type': content_type,
@@ -417,7 +448,10 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
         if model is None:
             raise Http404
 
-        qr_template = get_object_or_404(QRTemplate.objects.filter(is_active=True), pk=request.POST.get('template_id'))
+        qr_template = get_object_or_404(
+            QRTemplate.objects.filter(
+                is_active=True),
+            pk=request.POST.get('template_id'))
         if not qr_template.applies_to(content_type):
             raise Http404
 
@@ -428,6 +462,24 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
             return _redirect_back(request)
 
         page_format = PAGE_FORMATS.get(request.POST.get('page_format'), PAGE_FORMATS['A4'])
+
+        try:
+            page_margin_mm = float(
+                request.POST.get('page_margin_mm') or
+                page_format.get('margin_mm', PAGE_MARGIN_MM)
+            )
+            label_gap_mm = float(
+                request.POST.get('label_gap_mm') or
+                page_format.get('margin_mm', PAGE_MARGIN_MM)
+            )
+        except ValueError:
+            return HttpResponseBadRequest(_('Invalid page margin or label spacing.'))
+
+        if not (
+            0 <= page_margin_mm < min(page_format['width'], page_format['height_mm']) / 2
+            and 0 <= label_gap_mm <= max(page_format['width_mm'], page_format['height_mm'])
+        ):
+            return HttpResponseBadRequest(_('Page margin or label spacing is out of range.'))
 
         labels = []
         skipped = []
@@ -442,7 +494,10 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
                 # real exception is logged (for whoever maintains the
                 # template) but not shown to the viewer, who isn't necessarily
                 # the template's author and has no use for a Python traceback.
-                logger.exception('Failed to render QRTemplate %s for %s in bulk print sheet', qr_template.pk, obj)
+                logger.exception(
+                    'Failed to render QRTemplate %s for %s in bulk print sheet',
+                    qr_template.pk,
+                    obj)
                 skipped.append(str(obj))
                 continue
             # The generated markup relies on a page-global window.NetBoxQR.value
@@ -458,17 +513,20 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
             labels.append(body_html)
 
         if not labels:
-            messages.error(request, _('None of the selected objects could be rendered with this template.'))
+            messages.error(
+                request,
+                _('None of the selected objects could be rendered with this template.'))
             return _redirect_back(request)
 
-        content_width_mm = page_format['width_mm'] - 2 * PAGE_MARGIN_MM
+        content_width_mm = page_format['width_mm'] - 2 * page_margin_mm
 
         return render(request, 'netbox_labels/qrtemplate_bulk_print_sheet.html', {
             'qr_template': qr_template,
             'labels': labels,
             'skipped': skipped,
             'page_format': page_format,
-            'page_margin_mm': _css_mm(PAGE_MARGIN_MM),
+            'page_margin_mm': _css_mm(page_margin_mm),
+            'label_gap_mm': _css_mm(label_gap_mm),
             'content_width_mm': _css_mm(content_width_mm),
             'label_width_mm': _css_mm(qr_template.width_mm),
             'label_height_mm': _css_mm(qr_template.height_mm),
