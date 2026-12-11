@@ -481,6 +481,17 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
         ):
             return HttpResponseBadRequest(_('Page margin or label spacing is out of range.'))
 
+        try:
+            copy_counts = json.loads(request.POST.get('copy_counts', '{}'))
+        except json.JSONDecodeError:
+            return HttpResponseBadRequest(_('Invalid label copy counts.'))
+
+        if not isinstance(copy_counts, dict):
+            return HttpResponseBadRequest(_('Invalid label copy counts.'))
+
+        if any(type(count) is not int or not 1 <= count <= 99 for count in copy_counts.values()):
+            return HttpResponseBadRequest(_('Label copy counts must be between 1 and 99.'))
+
         labels = []
         skipped = []
         for obj in objects:
@@ -510,7 +521,8 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
                 f'data-netbox-qr data-value="{escape(context["qr_value"])}"',
                 context['body_html'],
             )
-            labels.append(body_html)
+            copy_count = copy_counts.get(str(obj.pk), 1)
+            labels.extend([{body_html}] * copy_count)
 
         if not labels:
             messages.error(

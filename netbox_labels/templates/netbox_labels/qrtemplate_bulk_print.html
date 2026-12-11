@@ -82,6 +82,7 @@
           <thead>
             <tr>
               <th>{% trans "Object" %}</th>
+              <th>{% trans "Copies" %}</th>
               <th>{% trans "Status" %}</th>
             </tr>
           </thead>
@@ -89,6 +90,18 @@
             {% for obj in objects %}
               <tr id="qr-bulk-row-{{ obj.pk }}">
                 <td>{{ obj }}</td>
+                <td>
+                  <input type="number"
+                         class="form-control form-control-sm"
+                         id="qr-bulk-copies{{ obj.pk }}"
+                         aria-label="{% trans 'Copies' %}"
+                         value="1"
+                         min="1"
+                         max="99"
+                         step="1"
+                         required
+                         style="width: 5em;">
+                </td>
                 <td><span class="badge text-bg-secondary" id="qr-bulk-status-{{ obj.pk }}">{% trans "Pending" %}</span></td>
               </tr>
             {% endfor %}

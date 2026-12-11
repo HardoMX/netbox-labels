@@ -309,6 +309,22 @@
 		});
 	}
 
+	function getCopyCounts() {
+		var copyCounts = {};
+		var inputs = document.querySelectorAll('input[id^="qr-bulk-copies-"]')
+
+		for (var input of inputs) {
+			if (!input.reportValidity()) {
+				return null;
+			}
+
+			var objectId = input.id.replace('qr-bulk-copies-', '');
+			copyCounts[objectId] = Number(input.value);
+		}
+
+		return copyCounts;
+	}
+
 	window.netboxQrBulkPrintSheet = function (pageFormat) {
 		if (!selectedTemplateId) {
 			return;
@@ -317,6 +333,12 @@
 		var pageMarginInput = document.getElementById('qr-bulk-page-margin');
 		var labelGapInput = document.getElementById('qr-bulk-label-gap');
 		if (!pageMarginInput.reportValidity() || !labelGapInput.reportValidity()) {
+			return;
+		}
+
+		var copyCounts = getCopyCounts();
+
+		if (copyCounts === null) {
 			return;
 		}
 
@@ -342,6 +364,7 @@
 		addField('page_format', pageFormat);
 		addField('page_margin_mm', pageMarginInput.value);
 		addField('label_gap_mm', labelGapInput.value);
+		addField('copy_counts', JSON.stringify(copyCounts));
 		objects.forEach(function (obj) {
 			addField('object_id', obj.id);
 		});
