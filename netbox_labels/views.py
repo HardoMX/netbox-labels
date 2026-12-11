@@ -470,7 +470,7 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
             )
             label_gap_mm = float(
                 request.POST.get('label_gap_mm') or
-                page_format.get('gap_mm', PAGE_MARGIN_MM)
+                page_format.get('gap_mm', LABEL_GAP_MM)
             )
         except ValueError:
             return HttpResponseBadRequest(_('Invalid page margin or label spacing.'))
@@ -522,7 +522,7 @@ class QRBulkPrintSheetView(LoginRequiredMixin, View):
                 context['body_html'],
             )
             copy_count = copy_counts.get(str(obj.pk), 1)
-            labels.extend([{body_html}] * copy_count)
+            labels.extend([body_html] * copy_count)
 
         if not labels:
             messages.error(

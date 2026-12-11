@@ -311,7 +311,7 @@
 
 	function getCopyCounts() {
 		var copyCounts = {};
-		var inputs = document.querySelectorAll('input[id^="qr-bulk-copies-"]')
+		var inputs = document.querySelectorAll('input[id^="qr-bulk-copies-"]');
 
 		for (var input of inputs) {
 			if (!input.reportValidity()) {
